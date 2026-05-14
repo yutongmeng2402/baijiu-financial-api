@@ -205,3 +205,4 @@ financial_data.field_status.debt
 - FastAPI automatically provides OpenAPI documentation at `/docs` and `/openapi.json`.
 - The service returns clean JSON only from API endpoints.
 - Raw Chinese financial statements are not returned by the API.
+# baijiu-financial-api
