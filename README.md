@@ -1,16 +1,37 @@
 # Coze AI Equity Research Copilot Financial API
 
-This project is a deployable Python FastAPI backend for Coze workflows. It retrieves core financial data for selected Chinese A-share baijiu companies using AKShare as the primary data source.
+This project is a deployable Python FastAPI backend for Coze workflows. It retrieves core financial data for a defined Chinese A-share baijiu company universe using AKShare as the primary data source.
 
-## Supported Companies
+The API returns clean JSON only. It does not return raw Chinese financial statements.
+
+## Baijiu Company Universe
+
+The service supports a defined A-share baijiu universe, not arbitrary stock symbols. Unsupported non-baijiu symbols return HTTP `400`.
+
+Current supported companies:
 
 | Symbol | English name | Chinese name |
 | --- | --- | --- |
 | 600519 | Kweichow Moutai | 贵州茅台 |
 | 000858 | Wuliangye Yibin | 五粮液 |
 | 000568 | Luzhou Laojiao | 泸州老窖 |
-| 600809 | Shanxi Xinghuacun Fen Wine Factory | 山西汾酒 |
+| 600809 | Shanxi Xinghuacun Fen Wine | 山西汾酒 |
 | 002304 | Jiangsu Yanghe Brewery | 洋河股份 |
+| 000596 | Anhui Gujing Distillery | 古井贡酒 |
+| 603369 | Jiangsu King's Luck Brewery | 今世缘 |
+| 000799 | Jiugui Liquor | 酒鬼酒 |
+| 603198 | Anhui Yingjia Distillery | 迎驾贡酒 |
+| 603589 | Anhui Kouzi Distillery | 口子窖 |
+| 600702 | Shede Spirits | 舍得酒业 |
+| 600559 | Hebei Hengshui Laobaigan Liquor | 老白干酒 |
+| 600779 | Sichuan Swellfun | 水井坊 |
+| 600199 | Anhui Golden Seed Winery | 金种子酒 |
+| 000860 | Beijing Shunxin Agriculture | 顺鑫农业 |
+| 600197 | Xinjiang Yilite Industry | 伊力特 |
+| 600696 | Shanghai Guijiu | 岩石股份 |
+| 600238 | Hainan Yedao | 海南椰岛 |
+
+`600365 ST通葡` is not included because it is primarily wine-related rather than a core baijiu company.
 
 ## API Endpoints
 
@@ -29,7 +50,31 @@ Example response:
 }
 ```
 
-### Financial Data
+### Companies
+
+```http
+GET /companies
+```
+
+Example response:
+
+```json
+{
+  "industry": "Chinese Baijiu",
+  "count": 18,
+  "companies": [
+    {
+      "symbol": "600519",
+      "company_name": "Kweichow Moutai",
+      "chinese_name": "贵州茅台"
+    }
+  ]
+}
+```
+
+Coze can call `/companies` first if it needs to show or validate the supported baijiu stock universe before requesting financial data.
+
+### Financial Data by Path
 
 ```http
 GET /financials/{symbol}
@@ -40,6 +85,14 @@ Example:
 ```http
 GET /financials/600519
 ```
+
+### Financial Data by Query Parameter
+
+```http
+GET /financials?symbol=600519
+```
+
+Both forms return the same Coze-compatible JSON structure.
 
 Example response shape:
 
@@ -75,20 +128,28 @@ All JSON field names are English. If a value cannot be retrieved, the API return
 
 ## Fallback Behavior
 
-AKShare is the primary data source. If AKShare fails or returns no usable data, the API uses a fallback sample dataset for the supported companies.
+AKShare is the primary financial data source.
 
-Fallback responses are clearly marked:
+Fallback sample data is only enabled for these major demo companies:
+
+```text
+600519, 000858, 000568, 600809, 002304
+```
+
+If AKShare fails for one of those demo symbols, the response is clearly marked:
 
 ```json
 {
   "data_source": "Fallback Sample Dataset",
   "notes": [
-    "AKShare failed or returned incomplete data, so fallback sample dataset was used..."
+    "AKShare failed or returned incomplete data. Error: ... Fallback sample dataset was used."
   ]
 }
 ```
 
-The fallback dataset intentionally does not invent financial values. Core financial fields remain `null` unless real data is available from AKShare.
+If AKShare fails for another supported baijiu company, the API still returns the same JSON structure with all core fields as `null`, all field statuses as `"unavailable"`, and a note explaining that AKShare failed and no fallback sample data is available. It does not return `404` just because fallback data is unavailable.
+
+Unsupported non-baijiu symbols return HTTP `400`.
 
 ## Run Locally
 
@@ -117,7 +178,7 @@ uvicorn main:app --reload
 http://127.0.0.1:8000/docs
 ```
 
-## Test the Endpoint
+## Test the Endpoints
 
 Health check:
 
@@ -125,14 +186,30 @@ Health check:
 curl http://127.0.0.1:8000/
 ```
 
-Financial data:
+Company universe:
+
+```bash
+curl http://127.0.0.1:8000/companies
+```
+
+Financial data by path:
 
 ```bash
 curl http://127.0.0.1:8000/financials/600519
-curl http://127.0.0.1:8000/financials/000858
-curl http://127.0.0.1:8000/financials/000568
-curl http://127.0.0.1:8000/financials/600809
-curl http://127.0.0.1:8000/financials/002304
+curl http://127.0.0.1:8000/financials/000596
+curl http://127.0.0.1:8000/financials/603369
+```
+
+Financial data by query parameter:
+
+```bash
+curl "http://127.0.0.1:8000/financials?symbol=600519"
+```
+
+Unsupported non-baijiu symbol:
+
+```bash
+curl http://127.0.0.1:8000/financials/000001
 ```
 
 ## Deploy to Render
@@ -159,12 +236,16 @@ https://YOUR_RENDER_APP.onrender.com
 Test the deployed endpoint:
 
 ```bash
+curl https://YOUR_RENDER_APP.onrender.com/companies
 curl https://YOUR_RENDER_APP.onrender.com/financials/600519
+curl "https://YOUR_RENDER_APP.onrender.com/financials?symbol=600519"
 ```
 
 ## Connect to Coze Workflow
 
-In the Coze workflow, add an HTTP request node with this configuration:
+In the Coze workflow, you can optionally call `/companies` first to retrieve the supported baijiu stock universe, then call `/financials/{symbol}` or `/financials?symbol={{symbol}}`.
+
+HTTP request node for financial data:
 
 - Input variable: `symbol`
 - HTTP method: `GET`
@@ -175,6 +256,12 @@ Example Coze URL:
 
 ```text
 https://YOUR_RENDER_APP.onrender.com/financials/{{symbol}}
+```
+
+Alternative query-parameter URL:
+
+```text
+https://YOUR_RENDER_APP.onrender.com/financials?symbol={{symbol}}
 ```
 
 Child workflows can read these fields:
@@ -205,4 +292,3 @@ financial_data.field_status.debt
 - FastAPI automatically provides OpenAPI documentation at `/docs` and `/openapi.json`.
 - The service returns clean JSON only from API endpoints.
 - Raw Chinese financial statements are not returned by the API.
-# baijiu-financial-api
