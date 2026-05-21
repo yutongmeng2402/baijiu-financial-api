@@ -110,7 +110,14 @@ Example response shape:
     "operating_cash_flow": null,
     "capex": null,
     "cash": null,
-    "debt": null
+    "debt": null,
+    "equity": null,
+    "total_assets": null,
+    "total_liabilities": null,
+    "current_assets": null,
+    "current_liabilities": null,
+    "operating_revenue": null,
+    "total_profit": null
   },
   "field_status": {
     "revenue": "unavailable",
@@ -118,13 +125,22 @@ Example response shape:
     "operating_cash_flow": "unavailable",
     "capex": "unavailable",
     "cash": "unavailable",
-    "debt": "unavailable"
+    "debt": "unavailable",
+    "equity": "unavailable",
+    "total_assets": "unavailable",
+    "total_liabilities": "unavailable",
+    "current_assets": "unavailable",
+    "current_liabilities": "unavailable",
+    "operating_revenue": "unavailable",
+    "total_profit": "unavailable"
   },
-  "notes": []
+  "notes": [
+    "Unavailable fields: revenue, net_income, operating_cash_flow, capex, cash, debt, equity, total_assets, total_liabilities, current_assets, current_liabilities, operating_revenue, total_profit."
+  ]
 }
 ```
 
-All JSON field names are English. If a value cannot be retrieved, the API returns `null` and marks the field as `"unavailable"`. The API never invents missing financial values.
+All JSON field names are English. If a value cannot be retrieved, the API returns `null`, marks the field as `"unavailable"`, and lists unavailable fields in `notes`. The API never invents missing financial values.
 
 ## Fallback Behavior
 
@@ -273,6 +289,13 @@ financial_data.core_financial_data.operating_cash_flow
 financial_data.core_financial_data.capex
 financial_data.core_financial_data.cash
 financial_data.core_financial_data.debt
+financial_data.core_financial_data.equity
+financial_data.core_financial_data.total_assets
+financial_data.core_financial_data.total_liabilities
+financial_data.core_financial_data.current_assets
+financial_data.core_financial_data.current_liabilities
+financial_data.core_financial_data.operating_revenue
+financial_data.core_financial_data.total_profit
 ```
 
 They can also check availability before using a value:
@@ -284,6 +307,13 @@ financial_data.field_status.operating_cash_flow
 financial_data.field_status.capex
 financial_data.field_status.cash
 financial_data.field_status.debt
+financial_data.field_status.equity
+financial_data.field_status.total_assets
+financial_data.field_status.total_liabilities
+financial_data.field_status.current_assets
+financial_data.field_status.current_liabilities
+financial_data.field_status.operating_revenue
+financial_data.field_status.total_profit
 ```
 
 ## Notes

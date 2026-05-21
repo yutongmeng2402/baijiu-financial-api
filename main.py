@@ -130,6 +130,13 @@ CORE_FIELDS = (
     "capex",
     "cash",
     "debt",
+    "equity",
+    "total_assets",
+    "total_liabilities",
+    "current_assets",
+    "current_liabilities",
+    "operating_revenue",
+    "total_profit",
 )
 
 FIELD_ALIASES: Dict[str, Tuple[str, ...]] = {
@@ -163,6 +170,26 @@ FIELD_ALIASES: Dict[str, Tuple[str, ...]] = {
         "total_debt",
         "debt",
     ),
+    "equity": (
+        "所有者权益(或股东权益)合计",
+        "所有者权益（或股东权益）合计",
+        "股东权益合计",
+        "所有者权益合计",
+        "归属于母公司股东权益合计",
+        "归属于母公司所有者权益合计",
+        "total_equity",
+        "equity",
+    ),
+    "total_assets": ("资产总计", "总资产", "total_assets"),
+    "total_liabilities": ("负债合计", "总负债", "total_liabilities"),
+    "current_assets": ("流动资产合计", "流动资产总计", "current_assets"),
+    "current_liabilities": ("流动负债合计", "流动负债总计", "current_liabilities"),
+    "operating_revenue": (
+        "营业收入",
+        "主营业务收入",
+        "operating_revenue",
+    ),
+    "total_profit": ("利润总额", "total_profit"),
 }
 
 
@@ -267,6 +294,19 @@ def fetch_akshare_financials(symbol: str) -> Dict[str, Any]:
         "capex": extract_value(cashflow_df, FIELD_ALIASES["capex"]),
         "cash": extract_value(balance_df, FIELD_ALIASES["cash"]),
         "debt": extract_debt(balance_df),
+        "equity": extract_value(balance_df, FIELD_ALIASES["equity"]),
+        "total_assets": extract_value(balance_df, FIELD_ALIASES["total_assets"]),
+        "total_liabilities": extract_value(
+            balance_df, FIELD_ALIASES["total_liabilities"]
+        ),
+        "current_assets": extract_value(balance_df, FIELD_ALIASES["current_assets"]),
+        "current_liabilities": extract_value(
+            balance_df, FIELD_ALIASES["current_liabilities"]
+        ),
+        "operating_revenue": extract_value(
+            income_df, FIELD_ALIASES["operating_revenue"]
+        ),
+        "total_profit": extract_value(income_df, FIELD_ALIASES["total_profit"]),
     }
 
     return build_response(
@@ -460,6 +500,18 @@ def build_response(
 ) -> Dict[str, Any]:
     company = BAIJIU_COMPANY_MAP[symbol]
     core_financial_data = {field: financial_data.get(field) for field in CORE_FIELDS}
+    field_status = {
+        field: "available" if core_financial_data[field] is not None else "unavailable"
+        for field in CORE_FIELDS
+    }
+    unavailable_fields = [
+        field for field, status in field_status.items() if status == "unavailable"
+    ]
+    response_notes = list(notes)
+    if unavailable_fields:
+        response_notes.append(
+            "Unavailable fields: " + ", ".join(unavailable_fields) + "."
+        )
 
     return {
         "symbol": symbol,
@@ -469,9 +521,6 @@ def build_response(
         "data_source": data_source,
         "report_date": report_date,
         "core_financial_data": core_financial_data,
-        "field_status": {
-            field: "available" if core_financial_data[field] is not None else "unavailable"
-            for field in CORE_FIELDS
-        },
-        "notes": notes,
+        "field_status": field_status,
+        "notes": response_notes,
     }
